@@ -19,7 +19,15 @@ T0 = datetime(2026, 11, 6, 12, 0, tzinfo=timezone.utc)
 
 
 def desk() -> DeskConfig:
-    return load_desk(Path(__file__).resolve().parents[1] / "config" / "desk.yaml")
+    """Config de staging con house/gambler encendidos: los tests ejercitan el motor.
+
+    En config/desk.yaml están apagados (NO-GO, 2026-12-23); eso lo cubre
+    tests/loop/test_main_book_off.py.
+    """
+    config = load_desk(Path(__file__).resolve().parents[1] / "config" / "desk.yaml")
+    config.bots["gambler"].enabled = True
+    config.bots["house"].enabled = True
+    return config
 
 
 def series(start: datetime, n: int = 20, price: str = "100", volume: str = "20") -> list[dict]:

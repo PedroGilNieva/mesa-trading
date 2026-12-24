@@ -46,6 +46,11 @@ def create_app(root: DataRoot | None = None, desk_path: Path | None = None) -> F
         return {
             "ultimo_ciclo": state.get("last_cycle_id"),
             "ultimo_ciclo_en": state.get("last_cycle_at"),
+            "libro_principal": {
+                "estado": "apagado" if not any(config.bots[b].enabled for b in ("gambler", "house", "spy")) else "activo",
+                "apagados": [b for b in ("gambler", "house") if not config.bots[b].enabled],
+                "nota": "NO-GO final (2026-12-23): house y gambler no abren posiciones; solo corre la sombra tendencia.",
+            },
             "operaciones_cerradas": state.get("closed_trades", 0),
             "pnl_realizado_usd": state.get("realized_pnl_usd", "0"),
             "pnl_no_realizado_usd": unrealized,

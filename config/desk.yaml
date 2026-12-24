@@ -36,12 +36,15 @@ filters:
   max_vol: 0.05
   max_fee_fraction: 0.02
 bots:
+  # APAGADOS (NO-GO final, decisión de Pedro 2026-12-23): equity 733.70 desde 1000,
+  # -269 en 541 cierres, drawdown máx 27%. Para reencender, enabled: true en un PR con OK de Pedro.
+  # Solo sigue la sombra tendencia (sombra.tendencia) hasta ~2027-01-19.
   gambler:
-    enabled: true
+    enabled: false
     mode: simulated
     markets: [BTC-PERP, ETH-PERP, SOL-PERP, DOGE-PERP, XRP-PERP]
   house:
-    enabled: true
+    enabled: false
     mode: simulated
     markets: [WETH-USDC]
   spy:
