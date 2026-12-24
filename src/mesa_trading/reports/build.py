@@ -235,7 +235,9 @@ def evidence_snapshot(calibration: dict) -> dict:
         chosen is not None
         and number is not None
         and not is_pre_evidence_policy_version(number)
-        and bool(chosen.get("cuenta_como_evidencia"))
+        # La v3 cuenta por decisión (22 nov 2026), aunque un periodo guardado
+        # antes del PR #34 traiga el flag en false.
+        and (is_evidence_simulation_policy_version(number) or bool(chosen.get("cuenta_como_evidencia")))
     )
     if not counts:
         return {
@@ -360,8 +362,11 @@ def build_daily(events: list[dict], config: DeskConfig, now: datetime, book: dic
     expected = max(int((end - start).total_seconds() // (config.cadence_minutes * 60)), 1)
     missed = max(expected - finished, 0)
     pnl_day = _sum_pnl(window)
+    apagados = [name for name in ("gambler", "house") if not config.bots[name].enabled]
     alerts = []
-    alerts.extend(silent_step_alerts(dict(reached), dict(rejected)))
+    # Con house/gambler apagados el embudo no corre; no hay alertas de filtro que dar.
+    if len(apagados) < 2:
+        alerts.extend(silent_step_alerts(dict(reached), dict(rejected)))
     if halted:
         alerts.append("DeskHalted")
     if _strategy_and_size_changed(window):
@@ -371,7 +376,7 @@ def build_daily(events: list[dict], config: DeskConfig, now: datetime, book: dic
     if judge_status.get("no_key"):
         alerts.append("juez_sin_llave")
     entradas = sum(decision_actions.get(action, 0) for action in ("long", "short", "quote"))
-    if sum(decisions.values()) >= SIN_ENTRADAS_MIN_DECISIONES and entradas == 0:
+    if len(apagados) < 2 and sum(decisions.values()) >= SIN_ENTRADAS_MIN_DECISIONES and entradas == 0:
         alerts.append("sin_entradas")
     price = config.judge.price_usd_per_million_input_tokens
     spend = float(Decimal(tokens) * price / Decimal(1_000_000))
@@ -423,6 +428,11 @@ def build_daily(events: list[dict], config: DeskConfig, now: datetime, book: dic
         "costo_estimado": costo,
         "tokens_jev": tokens,
         "alertas": alerts,
+        "libro_principal": {
+            "estado": "apagado" if len(apagados) == 2 else "activo",
+            "apagados": apagados,
+            "nota": "NO-GO final (decisión de Pedro, 2026-12-23): house y gambler apagados; solo corre la sombra tendencia.",
+        },
         "glosario": {
             "PnL": "ganancia o pérdida después de comisiones y deslizamiento (slippage)",
             "veto": "regla dura en código que bloquea una acción",
@@ -510,6 +520,11 @@ def render_daily_md(report: dict) -> str:
         if veredicto.get("cierres_sin_datos"):
             lines.append(f"cierre_sin_datos (aparte): {veredicto['cierres_sin_datos']}.")
         lines.append(veredicto["nota"])
+        lines.append("")
+    principal = report.get("libro_principal") or {}
+    if principal.get("estado") == "apagado":
+        lines.append("## Libro principal")
+        lines.append(f"APAGADO: {', '.join(principal.get('apagados') or [])} no abren posiciones. {principal.get('nota', '')}")
         lines.append("")
     lines.append("## Alertas")
     if not report["alertas"]:
@@ -733,6 +748,9 @@ def _copy_period(body: dict) -> dict:
     version = period["threshold_version"]
     if is_pre_evidence_policy_version(version):
         period["cuenta_como_evidencia"] = False
+    elif is_evidence_simulation_policy_version(version):
+        # Un pair_store viejo puede traer la v3 con el flag en false; la v3 cuenta.
+        period["cuenta_como_evidencia"] = True
     return period
 
 

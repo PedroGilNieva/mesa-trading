@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from mesa_trading.config import load_desk, repo_root
+from tests.helpers import desk
 from mesa_trading.reports.build import build_daily, render_daily_md
 
 NOW = datetime(2026, 11, 6, 18, 30, tzinfo=timezone.utc)
@@ -20,7 +20,7 @@ def _hold(index: int) -> dict:
 
 
 def test_sin_entradas_needs_a_minimum_of_decisions():
-    config = load_desk(repo_root() / "config" / "desk.yaml")
+    config = desk()
     quiet = build_daily([_hold(0)], config, NOW)
     assert quiet["decisiones_por_accion"]["hold"] == 1
     assert "sin_entradas" not in quiet["alertas"]
@@ -86,7 +86,7 @@ def test_a24_daily_summary_is_after_costs_and_in_cdmx():
             "correlation_id": "c",
         },
     ]
-    report = build_daily(events, load_desk(repo_root() / "config" / "desk.yaml"), NOW, book={"realized_pnl_usd": "-1.25", "drawdown_usd": "1.25"})
+    report = build_daily(events, desk(), NOW, book={"realized_pnl_usd": "-1.25", "drawdown_usd": "1.25"})
     assert Decimal(report["pnl_dia_usd"]) == Decimal("-1.25")
     assert report["pnl_por_bot"]["gambler"] == "-1.25"
     assert report["vetos_por_regla"]["economia"] == 1
@@ -113,7 +113,7 @@ def test_old_fill_without_market_still_counts():
             "correlation_id": "c",
         }
     ]
-    report = build_daily(events, load_desk(repo_root() / "config" / "desk.yaml"), NOW)
+    report = build_daily(events, desk(), NOW)
     fill = report["operaciones_simuladas"][0]
     assert fill["bot"] == "house"
     assert fill.get("market") is None

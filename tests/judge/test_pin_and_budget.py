@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -74,7 +75,7 @@ def test_daily_budget_blocks_before_the_call(tmp_path: Path):
 
 def test_a12_budget_blocks_before_the_call(tmp_path: Path):
     budget = BudgetBook(tmp_path / "budget.json")
-    budget.add("2026-11", 120_000_000)
+    budget.add(datetime.now(timezone.utc).strftime("%Y-%m"), 120_000_000)
     transport = Boom()
     runtime = JudgeRuntime(StaticKey("present"), budget, transport, deadline_ms=2000)
     result = runtime.battery("c", "gambler", {"bot": "gambler"})
